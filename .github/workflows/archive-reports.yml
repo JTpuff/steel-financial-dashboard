@@ -1,0 +1,31 @@
+name: Archive verified public PDF reports (manual)
+on:
+  workflow_dispatch:
+    inputs:
+      limit:
+        description: Maximum number of PDFs to archive during this run
+        default: '10'
+        required: true
+permissions:
+  contents: write
+jobs:
+  archive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install requests
+      - run: python scripts/archive_reports.py --limit "${{ inputs.limit }}"
+      - run: python scripts/validate_data.py
+      - name: Commit validated reports
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add data/dashboard.json reports/
+          if ! git diff --cached --quiet; then
+            git commit -m "data: archive official public report PDFs"
+            git push
+          fi
