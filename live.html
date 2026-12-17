@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f8fc">
+  <title>实时行情与财报更新 | Global Steel Financial Dashboard</title>
+  <style>
+    :root{font-family:system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;color:#142d4c;background:#f5f8fc}
+    *{box-sizing:border-box}body{margin:0;line-height:1.6}main{max-width:1180px;margin:0 auto;padding:26px 18px 70px}header{background:white;border-bottom:1px solid #dde7f1;padding:20px max(18px,calc((100% - 1144px)/2))}
+    header a{color:#2358a8;text-decoration:none;font-weight:600}.brand{letter-spacing:.02em;font-size:14px;color:#62748d}
+    h1{font-size:clamp(25px,4vw,34px);line-height:1.3;margin:4px 0 8px}h2{font-size:19px;margin:8px 0 10px}p{margin:0 0 14px;color:#4a5b71}
+    .intro{display:flex;justify-content:space-between;align-items:center;gap:15px;flex-wrap:wrap;margin-bottom:25px}
+    .tag{font-size:12px;border-radius:16px;background:#e8eff9;padding:4px 9px;color:#285b96}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));gap:18px}
+    article,.notice{background:#fff;border:1px solid #e0e8f1;border-radius:15px;padding:20px;box-shadow:0 4px 22px #2649760b;min-width:0}
+    article h2{margin-top:0}small,.muted{font-size:12px;color:#6a7788}.quote{font-size:31px;font-weight:750;letter-spacing:-.025em;color:#1355ad}
+    .statbar{display:flex;align-items:baseline;gap:8px}.unit{color:#5e6d84}table{border-collapse:collapse;width:100%;font-size:13px;margin:12px 0}
+    th,td{text-align:right;border-bottom:1px solid #e6edf4;padding:8px 3px;white-space:nowrap}th:first-child,td:first-child{text-align:left}
+    .tablewrap{overflow-x:auto}th{color:#64748b;font-weight:600}a{color:#1766b4} .reports{padding-left:18px;font-size:13px}
+    .reports li{margin-bottom:7px;overflow-wrap:anywhere}.pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;background:#e8f4ed;color:#206e42}
+    .pill.stale{background:#fff0da;color:#83571a}.pill.unavailable{background:#f4f2f2;color:#67717d}.notice{margin:20px 0;font-size:13px}
+    .notice p:last-child{margin-bottom:0}button{border:1px solid #d2dfec;background:white;border-radius:8px;padding:7px 12px;color:#16518b;cursor:pointer}
+    footer{padding:22px 0;color:#657489;font-size:12px}#last-updated{font-size:13px;color:#506781}#error{color:#a53b31}
+  </style>
+</head>
+<body>
+<header><div class="brand">GLOBAL STEEL FINANCIAL DASHBOARD</div><a href="./index.html">← 返回主看板</a></header>
+<main>
+  <div class="intro">
+    <div><h1>市场行情与财报更新</h1><p>公开市场收盘价、年度/年初至今财务数据与最新财报公告</p><div id="last-updated" aria-live="polite">正在读取最近更新的数据…</div></div>
+    <button id="reload" type="button">重新读取</button>
+  </div>
+  <div class="notice"><strong>口径说明</strong><p>股价为最近可取得的日收盘价，非实时行情。财务数值单位为百万；安米为 USD，中国企业为 CNY，不进行自动汇率换算。季度报表利润表通常为年初至报告期末累计，不应与单季度数字直接比较。数据源为免费第三方接口，非经审计核验版本；缺失字段显示“—”。</p></div>
+  <div id="error" role="alert"></div>
+  <section class="grid" id="cards" aria-label="钢铁公司行情与财报"></section>
+  <footer>本页面不包含登录认证或企业内部数据。所有数据都来自静态 JSON；在线更新由 GitHub Actions 执行。</footer>
+</main>
+<script>
+(() => {
+  const cards = document.getElementById('cards');
+  const error = document.getElementById('error');
+  const last = document.getElementById('last-updated');
+  const safe = v => typeof v === 'string' && /^https:\/\//i.test(v) ? v : null;
+  const el = (tag, parent, text, cls) => {
+    const node = document.createElement(tag);
+    if (text !== undefined && text !== null) node.textContent = String(text);
+    if (cls) node.className = cls;
+    parent.appendChild(node);
+    return node;
+  };
+  const num = (v, decimals=2) => typeof v === 'number' && Number.isFinite(v) ?
+      new Intl.NumberFormat('zh-CN',{maximumFractionDigits:decimals, minimumFractionDigits:decimals}).format(v) : '—';
+  const status = (parent, state) => el('span',parent,{
+    ok:'已更新',stale:'旧数据 / 本次抓取失败',unavailable:'暂不可用',ir_index_only:'仅官方 IR 入口'
+  }[state] || '未更新','pill '+(state==='ok'?'':'stale'));
+  function renderCompany(data) {
+    const box=el('article',cards); const h=el('h2',box,data.name || data.ticker || '未知企业');
+    const tick=el('span',h,'  ·  '+(data.ticker || ''),'muted'); tick.style.fontWeight='normal';
+    const bar=el('div',box,undefined,'statbar'); el('span',bar,num(data.quote?.close), 'quote');
+    el('span',bar,data.currency || '', 'unit'); status(box,data.status?.quote);
+    el('p',box,'交易日期：'+(data.quote?.date || '—')+'｜收盘价（不复权）','muted');
+    el('p',box,'市值（原币百万）：'+(data.quote?.market_cap ? num(data.quote.market_cap/1e6) : '—'),'muted');
+    if (safe(data.quote?.source_url)) {const link=el('a',box,'行情数据源 ↗');link.href=data.quote.source_url;link.target='_blank';link.rel='noopener noreferrer';}
+    el('h3',box,'财务报表（百万 '+(data.financials?.currency||data.currency||'')+'）');status(box,data.status?.financials);
+    const wrap=el('div',box,undefined,'tablewrap');const table=el('table',wrap);const head=el('thead',table);const hr=el('tr',head);
+    for (const t of ['期末','收入','归母净利润','总资产']) el('th',hr,t);
+    const body=el('tbody',table);const periods=data.financials?.periods || [];
+    for (const row of periods.slice(0,8)) {
+      const tr=el('tr',body);
+      for (const t of [row.period_end+(row.period_type==='FY'?' FY':' YTD'),num(row.revenue),num(row.net_profit_parent),num(row.total_assets)]) el('td',tr,t);
+    }
+    if (!periods.length) {const tr=el('tr',body); const td=el('td',tr,'尚无可核验的已抓取报表');td.colSpan=4;td.style.textAlign='center';}
+    if (safe(data.financials?.source_url)){const link=el('a',box,'财务数据源 ↗');link.href=data.financials.source_url;link.target='_blank';link.rel='noopener noreferrer';}
+    el('h3',box,'最新财报公告');status(box,data.status?.reports);
+    const reports=el('ul',box,undefined,'reports');
+    for (const r of (data.reports || []).slice(0,5)) {
+      const li=el('li',reports);el('span',li,(r.published_at || '—')+' · ');
+      const link = safe(r.url) ? el('a',li,r.title) : el('span',li,r.title);
+      if (safe(r.url)) {link.href=r.url;link.target='_blank';link.rel='noopener noreferrer';}
+    }
+    if (!(data.reports||[]).length) {
+      const li=el('li',reports);
+      if (safe(data.report_index_url)) {const a=el('a',li,'访问公司官方 Investor Relations ↗');a.href=data.report_index_url;a.target='_blank';a.rel='noopener noreferrer';}
+      else el('span',li,'暂无新增财报公告链接');
+    }
+    if (data.financials?.fetched_at) el('p',box,'财务抓取时间：'+data.financials.fetched_at,'muted');
+  }
+  async function load() {
+    error.textContent='';last.textContent='读取中…';cards.replaceChildren();
+    try {
+      const res=await fetch('./data/live_data.json?nocache='+Date.now(),{cache:'no-store'});
+      if(!res.ok) throw new Error('HTTP '+res.status);
+      const payload=await res.json();
+      if(payload.schema_version !== 1 || !payload.companies) throw new Error('数据结构不匹配');
+      last.textContent='数据快照生成时间：'+(payload.generated_at || '尚未成功抓取');
+      Object.values(payload.companies).forEach(renderCompany);
+    } catch(e) {
+      last.textContent='数据未载入';error.textContent='无法读取 data/live_data.json：'+e.message+'。请先在 GitHub Actions 手动执行更新任务。';
+    }
+  }
+  document.getElementById('reload').addEventListener('click',load);load();
+})();
+</script>
+</body>
+</html>
