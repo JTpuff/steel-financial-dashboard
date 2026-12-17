@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": null,
+  "notes": [
+    "暂无经自动化程序验证的数据；页面不显示虚构财务数字。",
+    "2026-12-17 官方 USD/CNY 中间价 6.7087，经中国外汇交易中心公开页面核对；未来日期必须重新验证。"
+  ],
+  "fx": {
+    "usdCny": 6.7087,
+    "date": "2026-12-17",
+    "source": "https://www.chinamoney.com.cn/english/bmkcpr/",
+    "status": "official"
+  },
+  "companies": {}
+}

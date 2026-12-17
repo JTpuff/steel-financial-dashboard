@@ -1,0 +1,5 @@
+[
+  {"id":"mt","name":"ArcelorMittal 安赛乐米塔尔","short":"ArcelorMittal","ticker":"MT","exchange":"NYSE","marketCurrency":"USD","reportCurrency":"USD","secCik":"0001243429","reportCenter":"https://corporate.arcelormittal.com/investors/latest-results/previous-results","annualCenter":"https://corporate.arcelormittal.com/reports-and-policies/financial-and-regulatory-reports","financialSource":"SEC EDGAR / ArcelorMittal","marketSource":"Yahoo Finance"},
+  {"id":"baosteel","name":"宝钢股份","short":"宝钢股份","ticker":"600019.SS","akSymbol":"sh600019","code":"600019","exchange":"SSE","marketCurrency":"CNY","reportCurrency":"CNY","reportCenter":"https://www.sse.com.cn/disclosure/listedinfo/announcement/","annualCenter":"https://www.cninfo.com.cn/new/index","financialSource":"新浪财经（AKShare）/上交所","marketSource":"Yahoo Finance"},
+  {"id":"valin","name":"华菱钢铁","short":"华菱钢铁","ticker":"000932.SZ","akSymbol":"sz000932","code":"000932","exchange":"SZSE","marketCurrency":"CNY","reportCurrency":"CNY","reportCenter":"https://www.cninfo.com.cn/new/index","annualCenter":"https://www.cninfo.com.cn/new/index","financialSource":"新浪财经（AKShare）/巨潮资讯","marketSource":"Yahoo Finance"}
+]
