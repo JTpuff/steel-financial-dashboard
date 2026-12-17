@@ -21,6 +21,23 @@ jobs:
       - run: python scripts/archive_reports.py --limit "${{ inputs.limit }}"
       - run: python scripts/validate_data.py
       - name: Commit validated reports
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+      
+          if [ -d "reports" ] && [ -n "$(find reports -type f -print -quit)" ]; then
+            git add -A -- reports/
+          else
+            echo "No report files found. Skipping commit."
+          fi
+      
+          if git diff --cached --quiet; then
+            echo "No changes to commit."
+          else
+            git commit -m "Update financial reports"
+            git push
+          fi
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
