@@ -1,11 +1,115 @@
 {
   "schema_version": 1,
-  "generated_at": null,
+  "generated_at": "2026-12-17T07:36:10Z",
   "scope": "public_market_data_only",
-  "disclaimer": "Awaiting first successful upstream refresh. No sample market prices or financial values are published.",
+  "disclaimer": "Quotes are latest available close, NOT real-time. Financial periods mix FY and YTD; currencies are not converted.",
   "companies": {
-    "arcelormittal": {"name": "ArcelorMittal", "ticker": "MT", "market": "NYSE", "currency": "USD", "ak_code": null, "quote": null, "financials": null, "reports": [], "status": {"quote": "unavailable", "financials": "unavailable", "reports": "ir_index_only"}, "report_index_url": "https://corporate.arcelormittal.com/investors"},
-    "baosteel": {"name": "宝钢股份 Baosteel", "ticker": "600019.SS", "market": "SSE", "currency": "CNY", "ak_code": "600019", "quote": null, "financials": null, "reports": [], "status": {"quote": "unavailable", "financials": "unavailable", "reports": "unavailable"}},
-    "valin": {"name": "华菱钢铁 Valin Steel", "ticker": "000932.SZ", "market": "SZSE", "currency": "CNY", "ak_code": "000932", "quote": null, "financials": null, "reports": [], "status": {"quote": "unavailable", "financials": "unavailable", "reports": "unavailable"}}
+    "arcelormittal": {
+      "name": "ArcelorMittal",
+      "ticker": "MT",
+      "market": "NYSE",
+      "currency": "USD",
+      "ak_code": null,
+      "quote": {
+        "close": 56.610001,
+        "date": "2026-12-16",
+        "market_cap": null,
+        "price_type": "unadjusted_daily_close",
+        "source": "Yahoo Finance via yfinance",
+        "source_url": "https://finance.yahoo.com/quote/MT/",
+        "fetched_at": "2026-12-17T07:36:12Z"
+      },
+      "financials": {
+        "currency": "USD",
+        "unit": "million",
+        "basis": "annual_Yahoo_reported",
+        "periods": [
+          {
+            "period_end": "2025-12-31",
+            "period_type": "FY",
+            "revenue": 61352.0,
+            "net_profit_parent": 3152.0,
+            "total_assets": 97703.0
+          },
+          {
+            "period_end": "2024-12-31",
+            "period_type": "FY",
+            "revenue": 62441.0,
+            "net_profit_parent": 1339.0,
+            "total_assets": 89385.0
+          },
+          {
+            "period_end": "2023-12-31",
+            "period_type": "FY",
+            "revenue": 68275.0,
+            "net_profit_parent": 919.0,
+            "total_assets": 93917.0
+          },
+          {
+            "period_end": "2022-12-31",
+            "period_type": "FY",
+            "revenue": 79844.0,
+            "net_profit_parent": 9302.0,
+            "total_assets": 94547.0
+          }
+        ],
+        "source": "Yahoo Finance via yfinance (aggregated statements)",
+        "source_url": "https://finance.yahoo.com/quote/MT/financials/",
+        "fetched_at": "2026-12-17T07:36:12Z"
+      },
+      "reports": [],
+      "status": {
+        "quote": "ok",
+        "financials": "ok",
+        "reports": "ir_index_only"
+      },
+      "report_index_url": "https://corporate.arcelormittal.com/investors"
+    },
+    "baosteel": {
+      "name": "宝钢股份 Baosteel",
+      "ticker": "600019.SS",
+      "market": "SSE",
+      "currency": "CNY",
+      "ak_code": "600019",
+      "quote": {
+        "close": 6.06,
+        "date": "2026-12-17",
+        "market_cap": null,
+        "price_type": "unadjusted_daily_close",
+        "source": "Yahoo Finance via yfinance",
+        "source_url": "https://finance.yahoo.com/quote/600019.SS/",
+        "fetched_at": "2026-12-17T07:36:12Z"
+      },
+      "financials": null,
+      "reports": [],
+      "status": {
+        "quote": "ok",
+        "financials": "unavailable",
+        "reports": "unavailable"
+      }
+    },
+    "valin": {
+      "name": "华菱钢铁 Valin Steel",
+      "ticker": "000932.SZ",
+      "market": "SZSE",
+      "currency": "CNY",
+      "ak_code": "000932",
+      "quote": {
+        "close": 3.25,
+        "date": "2026-12-17",
+        "market_cap": null,
+        "price_type": "unadjusted_daily_close",
+        "source": "Yahoo Finance via yfinance",
+        "source_url": "https://finance.yahoo.com/quote/000932.SZ/",
+        "fetched_at": "2026-12-17T07:36:24Z"
+      },
+      "financials": null,
+      "reports": [],
+      "status": {
+        "quote": "ok",
+        "financials": "unavailable",
+        "reports": "unavailable"
+      }
+    }
   }
 }
