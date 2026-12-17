@@ -1,0 +1,204 @@
+{
+  "schema_version": 1,
+  "data_as_of": "2026-12-17",
+  "period_type": "FY",
+  "measurement": "All monetary values in native-currency millions, not converted to a single FX currency.",
+  "companies": {
+    "arcelormittal": {
+      "name": "ArcelorMittal",
+      "ticker": "MT",
+      "currency": "USD",
+      "unit": "USD million",
+      "standard": "IFRS"
+    },
+    "baosteel": {
+      "name": "宝钢股份 Baosteel",
+      "ticker": "600019.SH",
+      "currency": "CNY",
+      "unit": "CNY million",
+      "standard": "CAS"
+    },
+    "valin": {
+      "name": "华菱钢铁 Hunan Valin",
+      "ticker": "000932.SZ",
+      "currency": "CNY",
+      "unit": "CNY million",
+      "standard": "CAS"
+    }
+  },
+  "sources": {
+    "am_2023": {
+      "title": "ArcelorMittal FY2023 earnings release (8 Feb 2024)",
+      "url": "https://corporate.arcelormittal.com/media/news/regulatory-news/arcelormittal-reports-fourth-quarter-and-full-year-2023-results",
+      "location": "Financial highlights / 12M 2023",
+      "basis": "IFRS consolidated; US$ million; FY2023 EBITDA under pre-2024 company definition"
+    },
+    "am_2025": {
+      "title": "ArcelorMittal FY2025 earnings release and 2025 Fact Book",
+      "url": "https://cdn.arcelormittal.com/media/hzbg231b/4q25-arcelormittal-earnings-release.pdf",
+      "additional_url": "https://cdn.arcelormittal.com/media/pich1gzk/factbook-2025-final-april-27.pdf",
+      "location": "FY2025 release p.2 Financial highlights / 12M 2025, 12M 2024; Fact Book performance highlights (net debt)",
+      "basis": "IFRS consolidated; US$ million; EBITDA company-defined from 2024"
+    },
+    "baosteel_2025": {
+      "title": "宝山钢铁股份有限公司 2025 年年度报告摘要（2026-04-30）",
+      "url": "https://static.cninfo.com.cn/finalpage/2026-04-30/1225257464.PDF",
+      "additional_url": "https://static.cninfo.com.cn/finalpage/2026-04-30/1225257227.PDF",
+      "location": "3.1 近三年的主要会计数据和财务指标",
+      "basis": "上市公司合并报表；中国企业会计准则；单位：人民币百万元；报表整数精度"
+    },
+    "valin_2025": {
+      "title": "湖南华菱钢铁股份有限公司 2025 年年度报告摘要（2026-03-31）",
+      "url": "https://disc.static.szse.cn/download/disc/disk03/finalpage/2026-03-31/a1cf9a04-bcff-46bb-b823-f63d7cf0b496.PDF",
+      "additional_url": "https://disc.static.szse.cn/download/disc/disk03/finalpage/2026-03-31/97bf59dc-fa19-4e72-91ea-98c1eced5a09.PDF",
+      "location": "主要会计数据和财务指标 / 2025、2024、2023 年",
+      "basis": "上市公司合并报表；中国企业会计准则；原表单位人民币元；本项目除以1,000,000转为人民币百万元"
+    }
+  },
+  "records": [
+    {
+      "company_id": "arcelormittal",
+      "year": 2023,
+      "values": {
+        "revenue": 68275.0,
+        "net_profit": 919.0,
+        "total_assets": null,
+        "equity": null,
+        "ebitda": 7558.0,
+        "net_debt": null,
+        "operating_cash_flow": null
+      },
+      "source_id": "am_2023",
+      "ebitda_basis": "historical_pre2024",
+      "notes": "2023 EBITDA uses historic definition; not comparable to 2024-25. FY 2023 net debt reported approx USD 2.9bn and omitted for precision."
+    },
+    {
+      "company_id": "arcelormittal",
+      "year": 2024,
+      "values": {
+        "revenue": 62441.0,
+        "net_profit": 1339.0,
+        "total_assets": null,
+        "equity": null,
+        "ebitda": 7053.0,
+        "net_debt": 5079.0,
+        "operating_cash_flow": null
+      },
+      "source_id": "am_2025",
+      "ebitda_basis": "revised_2024_plus",
+      "notes": "IFRS; EBITDA as defined from 2024; net debt from 2024 Fact Book."
+    },
+    {
+      "company_id": "arcelormittal",
+      "year": 2025,
+      "values": {
+        "revenue": 61352.0,
+        "net_profit": 3152.0,
+        "total_assets": null,
+        "equity": null,
+        "ebitda": 6541.0,
+        "net_debt": 7931.0,
+        "operating_cash_flow": null
+      },
+      "source_id": "am_2025",
+      "ebitda_basis": "revised_2024_plus",
+      "notes": "IFRS; EBITDA as defined from 2024; 2025 net debt from Fact Book 2025."
+    },
+    {
+      "company_id": "baosteel",
+      "year": 2023,
+      "values": {
+        "revenue": 344500.0,
+        "net_profit": 11944.0,
+        "total_assets": 376051.0,
+        "equity": 200325.0,
+        "ebitda": null,
+        "net_debt": null,
+        "operating_cash_flow": 25302.0
+      },
+      "source_id": "baosteel_2025",
+      "ebitda_basis": "not_available",
+      "notes": "CNY millions; rounded as disclosed."
+    },
+    {
+      "company_id": "baosteel",
+      "year": 2024,
+      "values": {
+        "revenue": 322116.0,
+        "net_profit": 7362.0,
+        "total_assets": 364874.0,
+        "equity": 200548.0,
+        "ebitda": null,
+        "net_debt": null,
+        "operating_cash_flow": 27736.0
+      },
+      "source_id": "baosteel_2025",
+      "ebitda_basis": "not_available",
+      "notes": "CNY millions; rounded as disclosed."
+    },
+    {
+      "company_id": "baosteel",
+      "year": 2025,
+      "values": {
+        "revenue": 317508.0,
+        "net_profit": 10346.0,
+        "total_assets": 363020.0,
+        "equity": 206165.0,
+        "ebitda": null,
+        "net_debt": null,
+        "operating_cash_flow": 33597.0
+      },
+      "source_id": "baosteel_2025",
+      "ebitda_basis": "not_available",
+      "notes": "CNY millions; rounded as disclosed."
+    },
+    {
+      "company_id": "valin",
+      "year": 2023,
+      "values": {
+        "revenue": 163896.80167906,
+        "net_profit": 5078.57434284,
+        "total_assets": 133132.53587434,
+        "equity": 53259.73303233,
+        "ebitda": null,
+        "net_debt": null,
+        "operating_cash_flow": 5272.59743109
+      },
+      "source_id": "valin_2025",
+      "ebitda_basis": "not_available",
+      "notes": "CNY million converted from exact RMB yuan in 2025 report."
+    },
+    {
+      "company_id": "valin",
+      "year": 2024,
+      "values": {
+        "revenue": 144111.82374832,
+        "net_profit": 2031.76033873,
+        "total_assets": 148105.62145895,
+        "equity": 53655.72338605,
+        "ebitda": null,
+        "net_debt": null,
+        "operating_cash_flow": 5777.76314086
+      },
+      "source_id": "valin_2025",
+      "ebitda_basis": "not_available",
+      "notes": "CNY million converted from exact RMB yuan in 2025 report."
+    },
+    {
+      "company_id": "valin",
+      "year": 2025,
+      "values": {
+        "revenue": 121137.83657622,
+        "net_profit": 2610.61502992,
+        "total_assets": 148540.13634977,
+        "equity": 55698.91135737,
+        "ebitda": null,
+        "net_debt": null,
+        "operating_cash_flow": 6573.96481644
+      },
+      "source_id": "valin_2025",
+      "ebitda_basis": "not_available",
+      "notes": "CNY million converted from exact RMB yuan in 2025 report."
+    }
+  ]
+}
