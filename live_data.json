@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "generated_at": null,
+  "scope": "public_market_data_only",
+  "disclaimer": "Awaiting first successful upstream refresh. No sample market prices or financial values are published.",
+  "companies": {
+    "arcelormittal": {"name": "ArcelorMittal", "ticker": "MT", "market": "NYSE", "currency": "USD", "ak_code": null, "quote": null, "financials": null, "reports": [], "status": {"quote": "unavailable", "financials": "unavailable", "reports": "ir_index_only"}, "report_index_url": "https://corporate.arcelormittal.com/investors"},
+    "baosteel": {"name": "宝钢股份 Baosteel", "ticker": "600019.SS", "market": "SSE", "currency": "CNY", "ak_code": "600019", "quote": null, "financials": null, "reports": [], "status": {"quote": "unavailable", "financials": "unavailable", "reports": "unavailable"}},
+    "valin": {"name": "华菱钢铁 Valin Steel", "ticker": "000932.SZ", "market": "SZSE", "currency": "CNY", "ak_code": "000932", "quote": null, "financials": null, "reports": [], "status": {"quote": "unavailable", "financials": "unavailable", "reports": "unavailable"}}
+  }
+}
