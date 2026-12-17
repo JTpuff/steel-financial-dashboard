@@ -2,11 +2,11 @@
 """Refresh only verified-source observations; missing data stays missing.
 
 All financial statement amounts are stored as raw currency units, not billions.
-The user-facing dashboard chooses a display unit.  Each period has its own
+The user-facing dashboard chooses a display unit. Each period has its own
 source URL and classification. Do not extrapolate historical market caps.
 """
 from __future__ import annotations
-import argparse
+import inspect
 import datetime as dt
 import json
 import math
@@ -15,11 +15,11 @@ import re
 import sys
 import time
 from pathlib import Path
-from urllib.parse import urlencode
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / 'data'
-HEADERS = {'User-Agent': os.environ.get('SEC_USER_AGENT','GlobalSteelDashboard/1.0 (https://github.com/jtpuff/steel-financial-dashboard)'), 'Accept': 'application/json'}
+HEADERS = {'User-Agent': 'GlobalSteelDashboard/1.0 (https://github.com/jtpuff/steel-financial-dashboard)', 'Accept': 'application/json'}
+SEC_HOSTS = ('data.sec.gov', 'www.sec.gov')
 METRICS = {
     'revenue', 'cost_of_sales', 'gross_profit', 'operating_profit', 'net_profit',
     'ebitda', 'total_assets', 'total_liabilities', 'total_equity',
@@ -58,7 +58,7 @@ SEC_US_TAGS = {
 CN_FIELDS = {
     'revenue':['营业总收入', '营业收入'], 'cost_of_sales':['营业成本'],
     'gross_profit':[], 'operating_profit':['营业利润'],
-    'net_profit':['归属于母公司所有者的净利润', '归属于母公司股东的净利润', '归属母公司股东的净利润','净利润'],
+    'net_profit':['归属于母公司所有者的净利润', '归属于母公司股东的净利润', '归属母公司股东的净利润'],
     'total_assets':['资产总计'], 'total_liabilities':['负债合计'],
     'total_equity':['所有者权益合计', '股东权益合计'],
     'cash':['货币资金'], 'total_debt':[],
@@ -102,8 +102,8 @@ def period_id(date):
 
 
 def year_window(now=None):
-    now=now or dt.date.today()
-    return list(range(now.year-10, now.year))  # 10 completed calendar years, not current incomplete year
+    now=now or dt.datetime.now(dt.timezone(dt.timedelta(hours=8))).date()
+    return list(range(now.year-10, now.year)) # 10 completed calendar years, not current incomplete year
 
 
 def empty_company(info):
@@ -112,13 +112,44 @@ def empty_company(info):
 
 
 def external_request(url, **kwargs):
+    """Respect SEC fair-access; retry transient failures, never fabricate responses.
+
+    The SEC requires an identifying user agent with a working contact address.
+    On persistent 403 the caller records failure and retains prior verified data.
+    """
     import requests
-    return requests.get(url, headers=HEADERS, timeout=40, **kwargs)
+    from urllib.parse import urlparse
+    host=urlparse(url).hostname
+    headers=HEADERS.copy()
+    headers.update(kwargs.pop('headers', {}))
+    if host in SEC_HOSTS:
+        ua=os.environ.get('SEC_USER_AGENT', '').strip()
+        if not re.search(r'\b[^@\s()]+@[^@\s()]+\.[A-Za-z]{2,}\b', ua):
+            raise ValueError('SEC_USER_AGENT must identify your application and a real contact email (see deployment guide)')
+        headers['User-Agent']=ua
+        # Well below the SEC rate limit, including archive pagination.
+        time.sleep(0.25)
+    for attempt in range(3):
+        try:
+            response=requests.get(url, headers=headers, timeout=40, **kwargs)
+            if response.status_code not in (403,429,500,502,503,504):
+                response.raise_for_status()
+                return response
+            if attempt==2:
+                response.raise_for_status()
+            wait=min(8, 2**attempt)
+            retry_after=response.headers.get('Retry-After', '')
+            if retry_after.isdigit():wait=min(15,max(wait,int(retry_after)))
+            time.sleep(wait)
+        except (requests.ConnectionError, requests.Timeout):
+            if attempt==2:raise
+            time.sleep(2**attempt)
+    raise RuntimeError('Request retry loop ended unexpectedly')
 
 
 def fetch_sec_facts(info):
     import requests
-    cik=info['secCik']
+    cik=str(info['secCik']).zfill(10)
     url=f'https://data.sec.gov/api/xbrl/companyfacts/CIK{cik}.json'
     r=external_request(url)
     r.raise_for_status()
@@ -133,7 +164,7 @@ def fetch_sec_facts(info):
                 for f in unitfacts:
                     end=period_end(f.get('end'))
                     if not end or int(end[:4]) not in eligible or end>dt.date.today().isoformat(): continue
-                    if f.get('form') not in ('20-F','6-K','10-K','10-Q'): continue
+                    if f.get('form') not in ('20-F','20-F/A','6-K','10-K','10-K/A','10-Q','10-Q/A'): continue
                     start=f.get('start')
                     if metric in FLOW_KEYS:
                         if not start: continue
@@ -158,85 +189,111 @@ def fetch_sec_facts(info):
             if match: break
         # Filing revisions: prefer most recently filed record for each end/start combination.
         for end,filed,accn,start,days,val,name in sorted(match, key=lambda m:m[1]):
-            key=end
-            row=out.setdefault(key, {'period':period_id(end),'end':end,'currency':'USD','metrics':{},'sources':{},'basis':{}})
-            # Flows: prefer YTD for Q1,Q2,Q3, full-year for Q4. Annual is maintained as YTD; not quarter-additive.
+            # Flows: Q1-Q3 YTD; Q4 full-year only. Do not create empty rows.
             quarter=int(end[5:7])//3
             if metric in FLOW_KEYS and quarter==4 and not (330 <= days <= 380): continue
             if metric in FLOW_KEYS and quarter in (2,3) and not (150 <= days <= 300): continue
+            row=out.setdefault(end, {'period':period_id(end),'end':end,'currency':'USD','metrics':{},'sources':{},'basis':{}})
             link=f'https://www.sec.gov/Archives/edgar/data/{int(cik)}/{accn.replace("-", "")}/'
             row['metrics'][metric]=val
             row['sources'][metric]=link
             row['basis'][metric]='YTD' if metric in FLOW_KEYS else 'instant'
-    return sorted(out.values(),key=lambda x:x['end'])
+    return [row for row in sorted(out.values(),key=lambda x:x['end']) if row['metrics']]
 
 
 def match_cn_metric(column, candidates):
-    normalized=lambda x:re.sub(r'[\s（）()_:：]','',str(x))
-    s=normalized(column)
-    for i,n in enumerate(candidates):
-        n=normalized(n)
-        if s==n or s.startswith(n+'(') or s.startswith(n+'（'): return 1000-i
-    # Avoid substring matching e.g. cash flow to cash; only exact canonical labels.
-    return 0
+    """Match a whole statement label, not a substring of another line item."""
+    text=re.sub(r'\s+', '', str(column)).replace('（','(').replace('）',')').replace('：',':')
+    # AKShare sometimes adds a currency unit to line-item labels.
+    unit=re.search(r'\(([^()]*)\)$',text)
+    if unit:
+        if unit.group(1) not in ('元', '人民币元', 'RMB', 'CNY'):
+            return 0  # never mislabel 万元 as yuan
+        text=text[:unit.start()]
+    text=text.strip(':')
+    return next((1000-i for i,n in enumerate(candidates) if text==re.sub(r'\s+','',n)),0)
+
+
+def _cn_metric(label):
+    scores=[(match_cn_metric(label,names),metric) for metric,names in CN_FIELDS.items()]
+    best=max(scores,default=(0,None))
+    return best[1] if best[0] else None
 
 
 def parse_ak_frame(df, category, url):
-    """Current AKShare stock_financial_report_sina returns one row per 报告日
-    (YYYYMMDD) and one column per financial line. Older versions sometimes
-    yield a transposed table; support both layouts without inventing values.
-    """
-    if df is None or df.empty: return []
-    rows=[]
+    """Handle row-per-date and transposed AKShare tables; only explicit CNY yuan facts."""
+    if df is None or df.empty:return []
     columns=list(df.columns)
-    date_cols={c:period_end(c) for c in columns if period_end(c)}
-    if date_cols:
-        labelcol=next((c for c in columns if c not in date_cols),columns[0])
-        for row in df.to_dict('records'):
-            label=str(row.get(labelcol,''))
-            metric=next((key for key,names in CN_FIELDS.items()
-                         if any(match_cn_metric(label,[n]) for n in names)),None)
+    dates={col:period_end(col) for col in columns if period_end(col)}
+    extracted=[]
+    if dates:  # each column is a reporting date, rows are financial metrics
+        label_col=next((c for c in columns if c not in dates),None)
+        if label_col is None:return []
+        for record in df.to_dict('records'):
+            label=str(record.get(label_col,''))
+            metric=_cn_metric(label)
             if not metric:continue
-            for col,end in date_cols.items():
-                rows.append((end,metric,number(row.get(col)),label))
-    else:
-        possible=next((c for c in columns if str(c) in ('报表日期','报告期','日期','报告日')),None)
-        if possible:
-            for row in df.to_dict('records'):
-                end=period_end(row.get(possible))
-                if not end:continue
-                # Skip standalone parent-company rows; the dashboard uses consolidated statements.
-                category_type=str(row.get('类型',''))
-                if '母公司' in category_type and '合并' not in category_type:continue
-                for col in columns:
-                    metric=next((k for k,names in CN_FIELDS.items()
-                                 if any(match_cn_metric(col,[n]) for n in names)),None)
-                    if metric: rows.append((end,metric,number(row.get(col)),str(col)))
-    return [(end,k,v,label,url,category) for end,k,v,label in rows if v is not None]
+            for col,end in dates.items():
+                val=number(record.get(col))
+                if val is not None:extracted.append((end,metric,val,label,url,category))
+    else:  # each row is a reporting date
+        date_col=next((c for c in columns if str(c) in ('报表日期','报告期','日期','报告日')),None)
+        if date_col is None:return []
+        for record in df.to_dict('records'):
+            end=period_end(record.get(date_col))
+            if not end:continue
+            statement_type=' '.join(str(record.get(k,'')) for k in ('类型','报表类型','报表口径','report_type'))
+            if '母公司' in statement_type and '合并' not in statement_type:continue
+            for col in columns:
+                metric=_cn_metric(col)
+                val=number(record.get(col)) if metric else None
+                if val is not None:extracted.append((end,metric,val,str(col),url,category))
+    return extracted
+
+
+def call_ak_sina(ak, symbol, category):
+    """Select argument names from the installed AKShare function, not guesswork.
+
+    Recent versions use symbol=stock-code, indicator=statement type;
+    some older versions use stock=stock-code, symbol=statement type.
+    """
+    fn=ak.stock_financial_report_sina
+    params=inspect.signature(fn).parameters
+    if 'indicator' in params and 'symbol' in params:
+        return fn(symbol=symbol, indicator=category)
+    if 'stock' in params and 'symbol' in params:
+        return fn(stock=symbol, symbol=category)
+    raise RuntimeError('Unsupported AKShare stock_financial_report_sina signature: '+str(inspect.signature(fn)))
 
 
 def fetch_cn_financials(info):
     import akshare as ak
     eligible=set(year_window()) | {dt.date.today().year}
     out={}
-    for category,segment in [('利润表','vFD_ProfitStatement'),('资产负债表','vFD_BalanceSheet'),('现金流量表','vFD_CashFlow')]:
-        url=f'https://money.finance.sina.com.cn/corp/go.php/{segment}/stockid/{info["code"]}/ctrl/part/displaytype/4.phtml'
+    categories=(('利润表','vFD_ProfitStatement'),('资产负债表','vFD_BalanceSheet'),('现金流量表','vFD_CashFlow'))
+    failures=[]
+    for category,segment in categories:
+        url=f'https://vip.stock.finance.sina.com.cn/corp/go.php/{segment}/stockid/{info["code"]}/ctrl/part/displaytype/4.phtml'
         try:
-            df=ak.stock_financial_report_sina(stock=info['akSymbol'],symbol=category)
+            df=call_ak_sina(ak,info.get('akSymbol') or ('sh' if info['exchange']=='SSE' else 'sz')+info['code'],category)
             extracted=parse_ak_frame(df,category,url)
+            if not extracted:raise ValueError('no usable dated yuan values')
         except Exception as e:
+            failures.append(f'{category}: {e}')
             print(f'WARN {info["id"]}: {category}: {e}',file=sys.stderr)
             continue
-        allowed={'利润表':{'revenue','cost_of_sales','gross_profit','operating_profit','net_profit','ebitda'},'资产负债表':BALANCE_KEYS,'现金流量表':{'operating_cf','investing_cf','financing_cf','capex'}}[category]
+        allowed={'利润表':{'revenue','cost_of_sales','operating_profit','net_profit'},
+                 '资产负债表':BALANCE_KEYS,
+                 '现金流量表':{'operating_cf','investing_cf','financing_cf','capex'}}[category]
         for end,metric,val,label,source,cat in extracted:
-            if metric not in allowed:continue
-            if int(end[:4]) not in eligible or end>dt.date.today().isoformat():continue
-            # Some statements expose same label in multiple subcolumns; never mix YTD and discrete quarter.
+            if metric not in allowed or int(end[:4]) not in eligible or end>dt.date.today().isoformat():continue
             row=out.setdefault(end,{'period':period_id(end),'end':end,'currency':'CNY','metrics':{},'sources':{},'basis':{}})
-            if metric in row['metrics']: continue
+            if metric in row['metrics']:continue
             row['metrics'][metric]=val
             row['sources'][metric]=source
             row['basis'][metric]='instant' if metric in BALANCE_KEYS else 'YTD'
+    if failures:
+        print('WARN partial CN statements', info['id'], '; '.join(failures),file=sys.stderr)
     return sorted(out.values(),key=lambda x:x['end'])
 
 
@@ -299,8 +356,8 @@ def fetch_fx():
         # Both rate and date must appear. Rendered JavaScript pages often lack these.
         pattern=r'USD\s*/\s*CNY\s*[:：]?\s*(\d\.\d{3,5})'
         match=re.search(pattern,text,re.I)
-        if match and (today in text or today.replace('-','/') in text or
-                      dt.date.fromisoformat(today).strftime('%d/%m/%Y') in text):
+        if match and any(d in text[max(0,match.start()-180):match.end()+180] for d in
+                         (today,today.replace('-','/'),dt.date.fromisoformat(today).strftime('%d/%m/%Y'))):
             n=float(match.group(1))
             if 3<n<12:return {'usdCny':n,'date':today,'source':url,'status':'official'}
     except Exception as e:print(f'WARN fx: {e}',file=sys.stderr)
@@ -311,7 +368,7 @@ def fetch_sec_reports(info):
     """SEC submissions: verified SEC filing URLs. These may open filing folders,
     not a PDF; UI describes them accurately as source filing pages.
     """
-    url=f'https://data.sec.gov/submissions/CIK{info["secCik"]}.json'
+    url=f'https://data.sec.gov/submissions/CIK{str(info["secCik"]).zfill(10)}.json'
     res=external_request(url);res.raise_for_status()
     data=res.json(); docs=[]
     recent=data.get('filings',{}).get('recent',{})
@@ -327,14 +384,18 @@ def fetch_sec_reports(info):
     years=set(year_window()) | {dt.date.today().year}
     for s in sources:
         for i,form in enumerate(s.get('form',[])):
-            if form not in ('20-F','6-K'):continue
-            fd=s.get('filingDate',[])[i]
-            reportdate=(s.get('reportDate') or [None]*len(s.get('form',[])))[i]
-            fiscal_year=int((reportdate or fd)[:4]) if form=='20-F' else int(fd[:4])
+            if form not in ('20-F','20-F/A','6-K'):continue
+            try:
+                fd=s['filingDate'][i]
+                reportdate=(s.get('reportDate') or [None]*len(s.get('form',[])))[i]
+                acc=s['accessionNumber'][i]
+                doc=s['primaryDocument'][i]
+            except (IndexError,KeyError):continue
+            if not re.fullmatch(r'\d{4}-\d{2}-\d{2}',str(fd)):continue
+            fiscal_year=int((reportdate or fd)[:4]) if form.startswith('20-F') else int(fd[:4])
             if fiscal_year not in years or fd>dt.date.today().isoformat():continue
-            acc=s['accessionNumber'][i]
-            src=f'https://www.sec.gov/Archives/edgar/data/{int(info["secCik"])}/{acc.replace("-","")}/{s["primaryDocument"][i]}'
-            docs.append({'year':fiscal_year,'period':None,'type':'年报（20-F）' if form=='20-F' else '监管披露（6-K，未核定季度）',
+            src=f'https://www.sec.gov/Archives/edgar/data/{int(info["secCik"])}/{acc.replace("-","")}/{doc}'
+            docs.append({'year':fiscal_year,'period':None,'type':'年报（'+form+'）' if form.startswith('20-F') else '监管披露（6-K，未核定季度）',
                          'date':fd,'title':form+' '+fd,'url':src,'isDirectFile':False,'archived':False,'source':'SEC EDGAR'})
     return sorted({d['url']:d for d in docs}.values(),key=lambda d:d['date'],reverse=True)
 
@@ -348,7 +409,7 @@ def fetch_cn_reports(info):
     docs=[]
     years=set(year_window()) | {dt.date.today().year}
     # Separate annual and quarterly disclosure search; query results paginated.
-    for page in range(1,15):
+    for page in range(1,201):
         payload={'pageNum':page,'pageSize':30,'column':'sse' if info['exchange']=='SSE' else 'szse',
                  'tabName':'fulltext','plate':'','stock':info['code'], 'searchkey':'',
                  'secid':'','category':'category_ndbg_szsh;category_bndbg_szsh;category_yjbd_szsh;category_sjdbg_szsh;',
@@ -378,58 +439,135 @@ def fetch_cn_reports(info):
             kind='年报' if '年度报告' in title else ('半年报' if '半年度报告' in title else '季报')
             docs.append({'year':fiscal_year,'period':None,'type':kind,'date':date,'title':title,
                          'url':url,'isDirectFile':True,'archived':False,'source':'巨潮资讯（CNINFO）'})
-        if not result.get('hasMore'): break
+        if result.get('hasMore') is False:break
+        if len(announcements)<30:break
     return sorted({d['url']:d for d in docs}.values(),key=lambda d:d['date'],reverse=True)
 
 
+def _valid_financial(row):
+    if not isinstance(row,dict) or not period_end(row.get('end')) or not isinstance(row.get('metrics'),dict):return False
+    if row.get('currency') not in ('CNY','USD'):return False
+    src=row.get('sources')
+    if not isinstance(src,dict):return False
+    return any(k in METRICS and number(v) is not None and isinstance(src.get(k),str)
+               and src[k].startswith('https://') for k,v in row['metrics'].items())
+
+
+def _merge_financials(old, new):
+    """Merge verified metric by metric; one missing statement cannot erase history."""
+    periods={}
+    for data in (old,new):
+        if not isinstance(data,list):continue
+        for entry in data:
+            if not _valid_financial(entry):continue
+            end=entry['end']
+            current=periods.setdefault(end,{'period':period_id(end),'end':end,
+                'currency':entry['currency'],'metrics':{},'sources':{},'basis':{}})
+            if current['currency']!=entry['currency']:continue
+            for metric,value in entry['metrics'].items():
+                if metric not in METRICS or number(value) is None:continue
+                source=entry['sources'].get(metric)
+                if not isinstance(source,str) or not source.startswith('https://'):continue
+                current['metrics'][metric]=value
+                current['sources'][metric]=source
+                basis=entry.get('basis',{}).get(metric) if isinstance(entry.get('basis'),dict) else None
+                if basis in ('instant','YTD','quarter'):
+                    current['basis'][metric]=basis
+                else:
+                    current['basis'].pop(metric,None)
+    return [v for k,v in sorted(periods.items()) if v['metrics']]
+
+
+def _merge_dated(old,new,datekey,required_keys):
+    found={}
+    for entries in (old,new):
+        if not isinstance(entries,list):continue
+        for entry in entries:
+            if not isinstance(entry,dict):continue
+            key=entry.get(datekey)
+            if not isinstance(key,str) or not key:continue
+            if not all(entry.get(f) is not None for f in required_keys):continue
+            if not str(entry.get('source','')).startswith('https://'):continue
+            found[key]=entry
+    return sorted(found.values(),key=lambda x:x[datekey])
+
+
 def preserve_if_failed(previous, new):
-    """Preserve last verified observations when a provider temporarily fails."""
-    merged=dict(previous)
-    for name in ('prices','caps','financials','reports'):
-        if new.get(name):merged[name]=new[name]
-    if new.get('quote'):merged['quote']=new['quote']
+    """Keep last sourced observations; update only successful, nonempty parts."""
+    previous=previous if isinstance(previous,dict) else {}
+    merged=empty_company({'reportCurrency':new['currency'],'marketCurrency':new['marketCurrency']})
+    merged.update({k:v for k,v in previous.items() if k not in merged})
+    merged['financials']=_merge_financials(previous.get('financials'),new.get('financials'))
+    merged['prices']=_merge_dated(previous.get('prices'),new.get('prices'),'date',('close','currency'))
+    merged['caps']=_merge_dated(previous.get('caps'),new.get('caps'),'date',('marketCap','currency'))
+    oldreports=previous.get('reports') if isinstance(previous.get('reports'),list) else []
+    docs={}
+    for entries in (oldreports,new.get('reports') or []):
+        for entry in entries:
+            if isinstance(entry,dict) and str(entry.get('url','')).startswith('https://'):
+                docs[entry['url']]=entry
+    merged['reports']=sorted(docs.values(),key=lambda r:r.get('date',''),reverse=True)
+    quote=new.get('quote') or previous.get('quote')
+    merged['quote']=quote if isinstance(quote,dict) and str(quote.get('source','')).startswith('https://') else None
     merged['status']=new.get('status',[])
     merged['currency']=new['currency'];merged['marketCurrency']=new['marketCurrency']
-    if any(new.get(name) for name in ('prices','caps','financials','reports')): merged['updatedAt']=iso_now()
+    merged['updatedAt']=iso_now() if any(new.get(k) for k in ('prices','caps','financials','reports','quote')) else previous.get('updatedAt')
     return merged
 
 
 def run():
-    DATA.mkdir(exist_ok=True)
-    previous=json.loads((DATA/'dashboard.json').read_text()) if (DATA/'dashboard.json').exists() else {}
-    infos=json.loads((DATA/'companies.json').read_text())
+    DATA.mkdir(parents=True,exist_ok=True)
+    dashboard=DATA/'dashboard.json'
+    # A corrupt/partial cache should be fixed manually, not silently overwritten.
+    previous=json.loads(dashboard.read_text(encoding='utf-8')) if dashboard.exists() else {}
+    if not isinstance(previous,dict):raise ValueError('Existing dashboard.json must contain a JSON object')
+    infos=json.loads((DATA/'companies.json').read_text(encoding='utf-8'))
+    if not isinstance(infos,list) or not infos:raise ValueError('companies.json needs a nonempty array')
     result={'schemaVersion':2,'generatedAt':iso_now(),
-            'notes':['价格为最新可得收盘价（非实时）；市值仅使用最新股数估算当期，不追溯估算历史市值。',
+            'notes':['价格为最新可得收盘价（非实时）；市值仅使用有日期的股数观察值估算，不追溯使用今日股数。',
                      '财务数据以原币原单位保存；中国财报现金流/利润表季度数据为年初累计（YTD），不可相加。',
-                     'SEC 文件和 CNINFO 索引只列出已核实的披露，6-K 并不必然等于季报。'],
+                     'SEC 文件和 CNINFO 索引只列出已核实的披露，6-K 并不必然等于季报。',
+                     '抓取失败保留有来源链接的旧数据，status 显示本次抓取情况。'],
             'fx':fetch_fx(), 'companies':{}}
     if result['fx']['usdCny'] is None:
-        result['fx']=previous.get('fx',result['fx'])
-        # Never label a previous day's fixing as today's or trust a cached unknown status.
-        if result['fx'].get('date')!=dt.datetime.now(dt.timezone(dt.timedelta(hours=8))).date().isoformat():
-            result['fx']['status']='stale' if result['fx'].get('usdCny') else 'unavailable'
-        elif result['fx'].get('status')!='official':
+        oldfx=previous.get('fx')
+        if isinstance(oldfx,dict) and number(oldfx.get('usdCny')) and oldfx.get('source'):
+            result['fx']=dict(oldfx)
+            # A prior fixing is never labelled today's official rate.
+            today=dt.datetime.now(dt.timezone(dt.timedelta(hours=8))).date().isoformat()
+            result['fx']['status']='stale' if oldfx.get('date')!=today else 'unavailable'
+        else:
             result['fx']['status']='unavailable'
+    oldcompanies=previous.get('companies') if isinstance(previous.get('companies'),dict) else {}
     for info in infos:
         print('UPDATING',info['name'],flush=True)
         row=empty_company(info)
-        steps=[('行情', lambda: fetch_prices(info)),
-               ('财务报表', lambda: fetch_sec_facts(info) if info['id']=='mt' else fetch_cn_financials(info)),
-               ('披露原文', lambda: fetch_sec_reports(info) if info['id']=='mt' else fetch_cn_reports(info))]
+        steps=[('行情',lambda:fetch_prices(info)),
+               ('财务报表',lambda:fetch_sec_facts(info) if info['id']=='mt' else fetch_cn_financials(info)),
+               ('披露原文',lambda:fetch_sec_reports(info) if info['id']=='mt' else fetch_cn_reports(info))]
         for label,fn in steps:
             try:
                 obj=fn()
-                if label=='行情':row['prices'],row['quote'],row['caps']=obj
-                elif label=='财务报表':row['financials']=obj
-                else:row['reports']=obj
-                row['status'].append({'task':label,'ok':bool(obj),'count':len(obj) if isinstance(obj,list) else len(obj[0])})
+                if label=='行情':
+                    row['prices'],row['quote'],row['caps']=obj
+                    count=len(row['prices'])
+                elif label=='财务报表':
+                    row['financials']=obj
+                    count=len(obj)
+                else:
+                    row['reports']=obj
+                    count=len(obj)
+                row['status'].append({'task':label,'ok':count>0,'count':count})
             except Exception as e:
                 print('WARN',info['id'],label,str(e)[:500],file=sys.stderr)
-                row['status'].append({'task':label,'ok':False,'error':str(e)[:250]})
-        result['companies'][info['id']]=preserve_if_failed(previous.get('companies',{}).get(info['id'],{}),row)
-    tmp=(DATA/'dashboard.json.tmp')
-    tmp.write_text(json.dumps(result,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
-    os.replace(tmp,DATA/'dashboard.json')
-    print('WROTE',DATA/'dashboard.json',[(k,len(v['financials']),len(v['reports']),len(v['prices'])) for k,v in result['companies'].items()])
+                row['status'].append({'task':label,'ok':False,'count':0,'error':str(e)[:250]})
+        result['companies'][info['id']]=preserve_if_failed(oldcompanies.get(info['id'],{}),row)
+    temp=dashboard.with_suffix('.json.tmp')
+    try:
+        temp.write_text(json.dumps(result,ensure_ascii=False,indent=2,allow_nan=False)+'\n',encoding='utf-8')
+        os.replace(temp,dashboard)
+    finally:
+        if temp.exists():temp.unlink()
+    print('WROTE',dashboard,[(k,len(v.get('financials',[])),len(v.get('reports',[])),len(v.get('prices',[]))) for k,v in result['companies'].items()])
 
 if __name__=='__main__':run()
