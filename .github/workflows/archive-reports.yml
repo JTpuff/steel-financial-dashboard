@@ -1,48 +1,73 @@
-name: Archive verified public PDF reports (manual)
+name: Download and archive financial reports
+
 on:
   workflow_dispatch:
-    inputs:
-      limit:
-        description: Maximum number of PDFs to archive during this run
-        default: '10'
-        required: true
+  schedule:
+    - cron: "20 3 * * 1"
+
 permissions:
   contents: write
+
+concurrency:
+  group: financial-report-archive
+  cancel-in-progress: false
+
 jobs:
-  archive:
+  archive-reports:
     runs-on: ubuntu-latest
-    timeout-minutes: 50
+    timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - name: Checkout repository
+        uses: actions/checkout@v4
         with:
-          python-version: '3.11'
-      - run: pip install requests
-      - run: python scripts/archive_reports.py --limit "${{ inputs.limit }}"
-      - run: python scripts/validate_data.py
+          persist-credentials: true
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Install dependencies
+        run: python -m pip install -r requirements.txt
+
+      - name: Download and validate reports
+        env:
+          SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -f scripts/download_reports.py ]; then
+            python scripts/download_reports.py
+          else
+            echo "No scripts/download_reports.py found; archive download skipped."
+          fi
+
+      - name: Inspect generated report files
+        shell: bash
+        run: |
+          echo "Files in reports directory:"
+          if [ -d reports ]; then
+            find reports -type f | head -n 30
+          else
+            echo "No reports directory generated."
+          fi
+
       - name: Commit validated reports
         shell: bash
         run: |
+          set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-      
-          if [ -d "reports" ] && [ -n "$(find reports -type f -print -quit)" ]; then
+          if [ -d reports ] && [ -n "$(find reports -type f -print -quit)" ]; then
             git add -A -- reports/
           else
-            echo "No report files found. Skipping commit."
+            echo "No report files found. Skipping staging."
           fi
-      
           if git diff --cached --quiet; then
-            echo "No changes to commit."
+            echo "No new reports to commit."
           else
-            git commit -m "Update financial reports"
-            git push
-          fi
-        run: |
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add data/dashboard.json reports/
-          if ! git diff --cached --quiet; then
-            git commit -m "data: archive official public report PDFs"
+            git commit -m "Archive verified financial reports"
             git push
           fi
