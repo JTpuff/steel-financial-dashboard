@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-21T02:33:06+00:00",
+  "generatedAt": "2026-12-21T12:52:24+00:00",
   "notes": [
     "价格为最新可得收盘价（非实时）；市值仅使用有日期的股数观察值估算，不追溯使用今日股数。",
     "财务数据以原币原单位保存；中国财报现金流/利润表季度数据为年初累计（YTD），不可相加。",
@@ -24487,7 +24487,7 @@
           "error": "SEC_USER_AGENT must identify your application and a real contact email (see deployment guide)"
         }
       ],
-      "updatedAt": "2026-12-21T02:33:10+00:00"
+      "updatedAt": "2026-12-21T12:52:27+00:00"
     },
     "baosteel": {
       "currency": "CNY",
@@ -39057,7 +39057,7 @@
         },
         {
           "date": "2026-12-21",
-          "close": 6.0,
+          "close": 6.05,
           "currency": "CNY",
           "source": "https://finance.yahoo.com/quote/600019.SS/history/"
         }
@@ -43973,10 +43973,10 @@
       ],
       "quote": {
         "date": "2026-12-21",
-        "close": 6.0,
+        "close": 6.05,
         "currency": "CNY",
         "source": "https://finance.yahoo.com/quote/600019.SS/history/",
-        "marketCap": 130692508494.0,
+        "marketCap": 131781612731.45,
         "sharesOutstanding": 21782084749.0,
         "capMethod": "lastClose × latest outstanding shares"
       },
@@ -45763,7 +45763,7 @@
           "count": 0
         }
       ],
-      "updatedAt": "2026-12-21T02:33:20+00:00"
+      "updatedAt": "2026-12-21T12:52:39+00:00"
     },
     "valin": {
       "currency": "CNY",
@@ -60333,7 +60333,7 @@
         },
         {
           "date": "2026-12-21",
-          "close": 3.27,
+          "close": 3.25,
           "currency": "CNY",
           "source": "https://finance.yahoo.com/quote/000932.SZ/history/"
         }
@@ -62932,10 +62932,10 @@
       ],
       "quote": {
         "date": "2026-12-21",
-        "close": 3.27,
+        "close": 3.25,
         "currency": "CNY",
         "source": "https://finance.yahoo.com/quote/000932.SZ/history/",
-        "marketCap": 22408031953.2,
+        "marketCap": 22270979770.0,
         "sharesOutstanding": 6852609160.0,
         "capMethod": "lastClose × latest outstanding shares"
       },
@@ -64722,7 +64722,7 @@
           "count": 0
         }
       ],
-      "updatedAt": "2026-12-21T02:33:31+00:00"
+      "updatedAt": "2026-12-21T12:52:46+00:00"
     }
   }
 }
