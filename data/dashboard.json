@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-22T12:50:02+00:00",
+  "generatedAt": "2026-12-23T02:22:34+00:00",
   "notes": [
     "价格为最新可得收盘价（非实时）；市值仅使用有日期的股数观察值估算，不追溯使用今日股数。",
     "财务数据以原币原单位保存；中国财报现金流/利润表季度数据为年初累计（YTD），不可相加。",
@@ -24478,7 +24478,7 @@
         {
           "task": "行情",
           "ok": true,
-          "count": 2512
+          "count": 2511
         },
         {
           "task": "财务报表",
@@ -24493,7 +24493,7 @@
           "error": "SEC_USER_AGENT must identify your application and a real contact email (see deployment guide)"
         }
       ],
-      "updatedAt": "2026-12-22T12:50:05+00:00"
+      "updatedAt": "2026-12-23T02:22:38+00:00"
     },
     "baosteel": {
       "currency": "CNY",
@@ -39072,6 +39072,12 @@
           "close": 6.03,
           "currency": "CNY",
           "source": "https://finance.yahoo.com/quote/600019.SS/history/"
+        },
+        {
+          "date": "2026-12-23",
+          "close": 6.02,
+          "currency": "CNY",
+          "source": "https://finance.yahoo.com/quote/600019.SS/history/"
         }
       ],
       "caps": [
@@ -43984,11 +43990,11 @@
         }
       ],
       "quote": {
-        "date": "2026-12-22",
-        "close": 6.03,
+        "date": "2026-12-23",
+        "close": 6.02,
         "currency": "CNY",
         "source": "https://finance.yahoo.com/quote/600019.SS/history/",
-        "marketCap": 131345971036.47,
+        "marketCap": 131128150188.98,
         "sharesOutstanding": 21782084749.0,
         "capMethod": "lastClose × latest outstanding shares"
       },
@@ -45775,7 +45781,7 @@
           "count": 0
         }
       ],
-      "updatedAt": "2026-12-22T12:50:17+00:00"
+      "updatedAt": "2026-12-23T02:22:49+00:00"
     },
     "valin": {
       "currency": "CNY",
@@ -60354,6 +60360,12 @@
           "close": 3.21,
           "currency": "CNY",
           "source": "https://finance.yahoo.com/quote/000932.SZ/history/"
+        },
+        {
+          "date": "2026-12-23",
+          "close": 3.2,
+          "currency": "CNY",
+          "source": "https://finance.yahoo.com/quote/000932.SZ/history/"
         }
       ],
       "caps": [
@@ -62949,11 +62961,11 @@
         }
       ],
       "quote": {
-        "date": "2026-12-22",
-        "close": 3.21,
+        "date": "2026-12-23",
+        "close": 3.2,
         "currency": "CNY",
         "source": "https://finance.yahoo.com/quote/000932.SZ/history/",
-        "marketCap": 21996875403.6,
+        "marketCap": 21928349312.0,
         "sharesOutstanding": 6852609160.0,
         "capMethod": "lastClose × latest outstanding shares"
       },
@@ -64740,7 +64752,7 @@
           "count": 0
         }
       ],
-      "updatedAt": "2026-12-22T12:50:36+00:00"
+      "updatedAt": "2026-12-23T02:22:57+00:00"
     }
   }
 }
