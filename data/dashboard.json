@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2027-01-01T02:27:34+00:00",
+  "generatedAt": "2027-01-01T12:46:21+00:00",
   "notes": [
     "价格为最新可得收盘价（非实时）；市值仅使用有日期的股数观察值估算，不追溯使用今日股数。",
     "财务数据以原币原单位保存；中国财报现金流/利润表季度数据为年初累计（YTD），不可相加。",
@@ -15143,6 +15143,12 @@
           "close": 60.7,
           "currency": "USD",
           "source": "https://finance.yahoo.com/quote/MT/history/"
+        },
+        {
+          "date": "2026-12-31",
+          "close": 60.03,
+          "currency": "USD",
+          "source": "https://finance.yahoo.com/quote/MT/history/"
         }
       ],
       "caps": [
@@ -24500,11 +24506,11 @@
         }
       ],
       "quote": {
-        "date": "2026-12-30",
-        "close": 60.7,
+        "date": "2026-12-31",
+        "close": 60.03,
         "currency": "USD",
         "source": "https://finance.yahoo.com/quote/MT/history/",
-        "marketCap": 45642454985.6,
+        "marketCap": 45138658530.24,
         "sharesOutstanding": 751935008.0,
         "capMethod": "lastClose × latest outstanding shares"
       },
@@ -24514,7 +24520,7 @@
         {
           "task": "行情",
           "ok": true,
-          "count": 2512
+          "count": 2513
         },
         {
           "task": "财务报表",
@@ -24529,7 +24535,7 @@
           "error": "SEC_USER_AGENT must identify your application and a real contact email (see deployment guide)"
         }
       ],
-      "updatedAt": "2027-01-01T02:27:36+00:00"
+      "updatedAt": "2027-01-01T12:46:24+00:00"
     },
     "baosteel": {
       "currency": "CNY",
@@ -45853,7 +45859,7 @@
           "count": 0
         }
       ],
-      "updatedAt": "2027-01-01T02:27:47+00:00"
+      "updatedAt": "2027-01-01T12:46:38+00:00"
     },
     "valin": {
       "currency": "CNY",
@@ -64860,7 +64866,7 @@
           "count": 0
         }
       ],
-      "updatedAt": "2027-01-01T02:27:54+00:00"
+      "updatedAt": "2027-01-01T12:46:51+00:00"
     }
   }
 }
